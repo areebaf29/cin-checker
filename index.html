@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CIN Checker — read any Indian company number</title>
+    <meta
+      name="description"
+      content="Paste a list of Indian CINs and LLPINs and see what each one means: company or LLP, listed or unlisted, state, year of incorporation and company type. Checks the structure of the number, and says exactly what is wrong when it does not fit."
+    />
+    <meta name="theme-color" content="#0d5c4d" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d5c4d'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='30' fill='%23ffffff' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#checker">Skip to the checker</a>
+
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span class="brand-name">CIN Checker</span>
+        </div>
+        <nav class="masthead-nav" aria-label="Page">
+          <a href="#how">How a CIN is built</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap intro">
+        <h1>Read any Indian company number</h1>
+        <p class="lede">
+          Paste one CIN or LLPIN, or a whole column of them, one per line. Each number is
+          checked against the format the Ministry of Corporate Affairs uses, and every part
+          is spelled out.
+        </p>
+      </section>
+
+      <section class="wrap" id="checker" aria-labelledby="checker-heading">
+        <h2 class="sr-only" id="checker-heading">Check your numbers</h2>
+
+        <div class="panel">
+          <label class="field-label" for="input">CINs or LLPINs, one per line</label>
+          <textarea
+            id="input"
+            class="input"
+            rows="6"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="characters"
+            aria-describedby="input-hint"
+            placeholder="L17110MH1973PLC019786&#10;U74900DL2015PTC282029&#10;AAA-1234"
+          ></textarea>
+          <p class="hint" id="input-hint">
+            Spacing and capital letters do not matter. Nothing leaves your browser.
+          </p>
+          <div class="input-bar">
+            <button type="button" class="btn" id="examples">Use example numbers</button>
+            <button type="button" class="btn btn-quiet" id="clear">Clear</button>
+            <p class="count" id="count" role="status"></p>
+          </div>
+        </div>
+
+        <div class="results" id="results-region">
+          <div class="results-head">
+            <p class="summary" id="summary" role="status" aria-live="polite"></p>
+            <div class="results-actions" id="results-actions" hidden>
+              <button type="button" class="btn btn-quiet" id="download">
+                Download CSV
+              </button>
+              <button type="button" class="btn btn-quiet" id="copy">Copy as text</button>
+            </div>
+          </div>
+
+          <div class="empty" id="empty">
+            <p class="empty-title">Nothing checked yet</p>
+            <p class="empty-body">
+              Paste into the box above, or start with one of these:
+            </p>
+            <div class="chips" id="chips"></div>
+          </div>
+
+          <ol class="result-list" id="result-list"></ol>
+        </div>
+      </section>
+
+      <section class="wrap how" id="how" aria-labelledby="how-heading">
+        <h2 id="how-heading">How a CIN is built</h2>
+        <p class="how-lede">
+          A CIN is 21 characters and six parts. Read left to right, it tells you what kind of
+          company it is, what it does, where it is registered, when, and its number in that
+          registrar's book.
+        </p>
+
+        <div class="how-strip" aria-hidden="true">
+          <span class="strip-cell strip-listing">L</span>
+          <span class="strip-cell strip-industry">17110</span>
+          <span class="strip-cell strip-state">MH</span>
+          <span class="strip-cell strip-year">1973</span>
+          <span class="strip-cell strip-type">PLC</span>
+          <span class="strip-cell strip-reg">019786</span>
+        </div>
+
+        <table class="how-table">
+          <caption class="sr-only">The six parts of a CIN</caption>
+          <thead>
+            <tr>
+              <th scope="col">Characters</th>
+              <th scope="col">Part</th>
+              <th scope="col">What it says</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code>1</code></th>
+              <td>Listing</td>
+              <td><code>L</code> listed on a stock exchange, <code>U</code> unlisted</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>2–6</code></th>
+              <td>Industry</td>
+              <td>Five-digit NIC code for the company's main activity: NIC 2008 on newer numbers, NIC 2004 on older ones</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>7–8</code></th>
+              <td>State</td>
+              <td>Two-letter code for the state or union territory of the registered office</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>9–12</code></th>
+              <td>Year</td>
+              <td>Year of incorporation</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>13–15</code></th>
+              <td>Company type</td>
+              <td><code>PLC</code>, <code>PTC</code>, <code>OPC</code>, <code>GOI</code>, <code>SGC</code> and the rest</td>
+            </tr>
+            <tr>
+              <th scope="row"><code>16–21</code></th>
+              <td>Registration</td>
+              <td>Six-digit number the registrar allotted at incorporation</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="note">
+          <h3>The industry code is not one list</h3>
+          <p>
+            MCA has used two classifications in that five-digit field. Numbers issued from about
+            2022 carry <strong>NIC 2008</strong> codes; older ones carry <strong>NIC 2004</strong>,
+            where the same two digits often mean something else. Division 40 is electricity in
+            NIC 2004 and does not exist in NIC 2008. Division 45 is construction in NIC 2004 but
+            motor-vehicle trade in NIC 2008. This checker reads both, and when the two disagree it
+            shows both readings rather than picking one. A code whose first two digits are a
+            division in neither list is rejected: 04, 44, 48, 54, 57, 76, 83 and 89 are gaps in
+            both.
+          </p>
+          <p>
+            Three state codes have been printed two ways on real CINs — <code>OR</code> and
+            <code>OD</code> for Odisha, <code>UR</code> and <code>UT</code> for Uttarakhand,
+            <code>TG</code> and <code>TS</code> for Telangana — so both spellings are accepted.
+            Chhattisgarh is <code>CT</code>, not CG, and Ladakh is <code>LH</code>.
+          </p>
+
+          <h3>What this checker cannot tell you</h3>
+          <p>
+            A CIN has <strong>no check digit</strong>. There is no checksum to recompute, so a
+            number can be perfectly well formed and still belong to no company. This page checks
+            the structure and decodes the parts. It does not confirm that the company exists,
+            is active, or is the one you think it is — for that, look the number up in MCA
+            master data.
+          </p>
+          <p>
+            An LLPIN works differently again. It is seven characters, <code>AAA-1234</code>, and
+            the letters are simply allocated in sequence: they carry no state, year or type. So
+            for an LLP, three of the answers above read “not in the number”, and that is the
+            correct answer rather than a gap.
+          </p>
+          <p>
+            One more thing worth knowing: a CIN changes if the company changes its listing
+            status, its state of registered office or its class. An old CIN on an old document
+            can be genuine and out of date at the same time.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Built by Areeba Fatima as a take-home project. Format compiled from published MCA
+          practice; sources are listed in the repository README.
+        </p>
+      </div>
+    </footer>
+
+    <noscript>
+      <p class="wrap noscript">This checker runs in your browser and needs JavaScript turned on.</p>
+    </noscript>
+
+    <script type="module" src="assets/app.js"></script>
+  </body>
+</html>
