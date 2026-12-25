@@ -128,7 +128,7 @@
             <tr>
               <th scope="row"><code>7–8</code></th>
               <td>State</td>
-              <td>Two-letter code for the state or union territory of the registered office</td>
+              <td>The registrar's jurisdiction, which is the state for most numbers and a specific ROC office for the newer codes</td>
             </tr>
             <tr>
               <th scope="row"><code>9–12</code></th>
@@ -138,7 +138,7 @@
             <tr>
               <th scope="row"><code>13–15</code></th>
               <td>Company type</td>
-              <td><code>PLC</code>, <code>PTC</code>, <code>OPC</code>, <code>GOI</code>, <code>SGC</code> and the rest</td>
+              <td><code>PLC</code>, <code>PTC</code>, <code>OPC</code>, <code>NPL</code>, <code>FTC</code>, <code>PLN</code>, <code>GOI</code>, <code>SGC</code> and the rest</td>
             </tr>
             <tr>
               <th scope="row"><code>16–21</code></th>
@@ -161,10 +161,22 @@
             both.
           </p>
           <p>
-            Three state codes have been printed two ways on real CINs — <code>OR</code> and
-            <code>OD</code> for Odisha, <code>UR</code> and <code>UT</code> for Uttarakhand,
+            Characters 7 and 8 are usually called the state code, but they name the Registrar of
+            Companies. Three codes have been printed two ways on real numbers — <code>OR</code>
+            and <code>OD</code> for Odisha, <code>UR</code> and <code>UT</code> for Uttarakhand,
             <code>TG</code> and <code>TS</code> for Telangana — so both spellings are accepted.
-            Chhattisgarh is <code>CT</code>, not CG, and Ladakh is <code>LH</code>.
+            Chhattisgarh is <code>CT</code>, not CG, and Ladakh is <code>LH</code>. Some registrars
+            have their own code rather than the state's: <code>PN</code> is Pune and
+            <code>TZ</code> is Coimbatore, and since 16 February 2026 new numbers also carry
+            <code>MR</code> Mumbai II, <code>ME</code> Nagpur, <code>UW</code> Uttar Pradesh II,
+            <code>DC</code> Delhi II and <code>WR</code> Kolkata II. Without those, a quarter of
+            new Maharashtra, Uttar Pradesh, Delhi, West Bengal and Tamil Nadu numbers would read
+            as having no state at all.
+          </p>
+          <p>
+            Two older quirks are read rather than punished: some CINs carry <code>00</code> where
+            no industry code was recorded, and a company type of <code>PLN</code> marks a Nidhi
+            company. Both are described as what they are.
           </p>
 
           <h3>What this checker cannot tell you</h3>
@@ -178,8 +190,8 @@
           <p>
             An LLPIN works differently again. It is seven characters, <code>AAA-1234</code>, and
             the letters are simply allocated in sequence: they carry no state, year or type. So
-            for an LLP, three of the answers above read “not in the number”, and that is the
-            correct answer rather than a gap.
+            for an LLP, three of the answers above read “not in the number” or “not applicable”,
+            and that is the correct answer rather than a gap.
           </p>
           <p>
             One more thing worth knowing: a CIN changes if the company changes its listing
