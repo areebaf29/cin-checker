@@ -33,8 +33,13 @@ export const LISTING_STATUS = Object.freeze({
  * Three of these are printed two ways on CINs MCA has actually issued, so both
  * spellings are accepted and the row says which one it read: OR and OD for
  * Odisha, UR and UT for Uttarakhand, TG and TS for Telangana. Chhattisgarh is
- * CT on issued numbers, never CG, and Ladakh is LH. Each code below was
- * checked against CINs issued by that registrar.
+ * CT on issued numbers, never CG, and Ladakh is LH.
+ *
+ * The field names the Registrar of Companies, not always the state. PN (Pune)
+ * and TZ (Coimbatore) have carried their own codes for years, and from 16
+ * February 2026 new CINs also use MR (Mumbai II), ME (Nagpur), UW (Uttar
+ * Pradesh II), DC (Delhi II) and WR (Kolkata II). Entries marked registrar
+ * name an office rather than a state, which is why the page says so.
  */
 export const STATE_CODES = Object.freeze({
   AN: { state: 'Andaman and Nicobar Islands', roc: 'Andaman and Nicobar' },
@@ -44,6 +49,7 @@ export const STATE_CODES = Object.freeze({
   BR: { state: 'Bihar', roc: 'Patna' },
   CH: { state: 'Chandigarh', roc: 'Chandigarh' },
   CT: { state: 'Chhattisgarh', roc: 'Bilaspur' },
+  DC: { state: 'Delhi', roc: 'Delhi II', registrar: true },
   DD: { state: 'Daman and Diu', roc: 'Ahmedabad' },
   DL: { state: 'Delhi', roc: 'Delhi' },
   DN: { state: 'Dadra and Nagar Haveli', roc: 'Ahmedabad' },
@@ -61,11 +67,14 @@ export const STATE_CODES = Object.freeze({
   ML: { state: 'Meghalaya', roc: 'Shillong' },
   MN: { state: 'Manipur', roc: 'Shillong' },
   MP: { state: 'Madhya Pradesh', roc: 'Gwalior' },
+  ME: { state: 'Maharashtra', roc: 'Nagpur', registrar: true },
+  MR: { state: 'Maharashtra', roc: 'Mumbai II', registrar: true },
   MZ: { state: 'Mizoram', roc: 'Shillong' },
   NL: { state: 'Nagaland', roc: 'Shillong' },
   OD: { state: 'Odisha', roc: 'Cuttack', variantOf: 'OR' },
   OR: { state: 'Odisha', roc: 'Cuttack' },
   PB: { state: 'Punjab', roc: 'Chandigarh' },
+  PN: { state: 'Maharashtra', roc: 'Pune', registrar: true },
   PY: { state: 'Puducherry', roc: 'Chennai' },
   RJ: { state: 'Rajasthan', roc: 'Jaipur' },
   SK: { state: 'Sikkim', roc: 'Shillong' },
@@ -73,10 +82,13 @@ export const STATE_CODES = Object.freeze({
   TN: { state: 'Tamil Nadu', roc: 'Chennai or Coimbatore' },
   TR: { state: 'Tripura', roc: 'Shillong' },
   TS: { state: 'Telangana', roc: 'Hyderabad', variantOf: 'TG' },
+  TZ: { state: 'Tamil Nadu', roc: 'Coimbatore', registrar: true },
   UP: { state: 'Uttar Pradesh', roc: 'Kanpur or Noida' },
+  UW: { state: 'Uttar Pradesh', roc: 'Uttar Pradesh II', registrar: true },
   UR: { state: 'Uttarakhand', roc: 'Uttarakhand' },
   UT: { state: 'Uttarakhand', roc: 'Uttarakhand', variantOf: 'UR' },
   WB: { state: 'West Bengal', roc: 'Kolkata' },
+  WR: { state: 'West Bengal', roc: 'Kolkata II', registrar: true },
 });
 
 /**
@@ -94,6 +106,7 @@ export const STATE_HINTS = Object.freeze({
 /** Characters 13-15 — the class of company. */
 export const COMPANY_TYPES = Object.freeze({
   PLC: 'Public limited company',
+  PLN: 'Nidhi company (public limited)',
   PTC: 'Private limited company',
   OPC: 'One person company',
   NPL: 'Not-for-profit company (Section 8)',
@@ -285,6 +298,7 @@ export const NIC_DIVISIONS_2004 = Object.freeze({
  */
 export function describeIndustry(code) {
   const division = code.slice(0, 2);
+  if (division === '00') return { value: 'No industry code recorded', note: `NIC ${code}` };
   const d2008 = NIC_DIVISIONS_2008[division];
   const d2004 = NIC_DIVISIONS_2004[division];
   if (d2008 && d2004 && d2008 === d2004) {
@@ -360,11 +374,22 @@ export function checkLine(rawInput) {
   if (!trimmed) return row;
 
   const upper = trimmed.toUpperCase();
-  const tight = upper.replace(/\s+/g, '');
+  const wide = upper.normalize('NFKC');
+  const withoutInvisibles = wide.replace(/[\u200B-\u200D\uFEFF]/g, '');
+  const tight = withoutInvisibles.replace(/\s+/g, '').replace(/[,;]+$/, '');
   row.normalized = tight;
 
   if (upper !== trimmed) row.notes.push('Lower-case letters were read as capitals.');
+  if (wide !== upper) {
+    row.notes.push('Full-width characters were read as ordinary letters and digits.');
+  }
+  if (withoutInvisibles !== wide) {
+    row.notes.push('Invisible characters (a zero-width space or byte-order mark) were removed.');
+  }
   if (/\s/.test(trimmed)) row.notes.push('Spaces inside the number were ignored.');
+  if (/[,;]+$/.test(withoutInvisibles)) {
+    row.notes.push('A trailing comma or semicolon, as a spreadsheet column paste leaves behind, was removed.');
+  }
 
   const llpin = /^([A-Z]{3})(-?)([0-9]{4})$/.exec(tight);
   const noHyphen = tight.replace(/-/g, '');
@@ -482,6 +507,15 @@ function checkCin(row, code) {
         return segment;
       }
       const division = value.slice(0, 2);
+      if (division === '00') {
+        // Older CINs sometimes carry 00 where no industry code was recorded.
+        segment.ok = true;
+        segment.meaning = 'No industry code recorded';
+        row.notes.push(
+          '00 is not a NIC division. MCA printed it on some older CINs where no industry code was recorded, so nothing can be read from it.'
+        );
+        return segment;
+      }
       const d2008 = NIC_DIVISIONS_2008[division];
       const d2004 = NIC_DIVISIONS_2004[division];
       if (!d2008 && !d2004) {
@@ -494,11 +528,7 @@ function checkCin(row, code) {
       segment.ok = true;
       if (d2008 && d2004) {
         segment.meaning = `NIC 2008 ${division}: ${d2008}`;
-        if (d2008 !== d2004) {
-          row.notes.push(
-            `Older CINs use NIC 2004, where division ${division} means something else: ${d2004}.`
-          );
-        }
+
       } else if (d2008) {
         segment.meaning = `NIC 2008 ${division}: ${d2008}`;
       } else {
@@ -520,6 +550,11 @@ function checkCin(row, code) {
       if (found) {
         segment.ok = true;
         segment.meaning = `${found.state} (ROC ${found.roc})`;
+        if (found.registrar) {
+          row.notes.push(
+            `${value} is the registrar's office, not a state code: ROC ${found.roc}, in ${found.state}.`
+          );
+        }
         if (found.variantOf) {
           row.notes.push(
             `MCA has printed this state as both ${found.variantOf} and ${value} on issued CINs; both are read the same way.`
@@ -528,7 +563,7 @@ function checkCin(row, code) {
       } else {
         const hint = STATE_HINTS[value];
         row.problems.push(
-          `"${value}" is not a state or union territory code.${hint ? ' ' + hint : ''}`
+          `"${value}" is not a state or registrar code.${hint ? ' ' + hint : ''}`
         );
         segment.meaning = 'Not a state code';
       }
