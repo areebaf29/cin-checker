@@ -61,13 +61,17 @@ The five digits are a NIC sub-class, not a division; the page reads the division
 
 Each code table was checked against CINs MCA has actually issued, not just against an article that lists them.
 
-- **State codes.** Three are printed two ways on real numbers, so both spellings are accepted and the row says which one it read: `OR` and `OD` for Odisha, `UR` and `UT` for Uttarakhand, `TG` and `TS` for Telangana. Chhattisgarh is `CT` (`U49231CT2025PTC019145`), never `CG`. Ladakh is `LH` (`U40100LH2021PTC011284`). Typing `CG`, `UK`, `UA` or `LA` gets a sentence naming the code MCA prints, instead of a bare "not a state code".
-- **Company type codes.** The twelve above, cross-checked across three sources.
+- **The field in characters 7–8 names the Registrar of Companies, not always the state.** Three codes are printed two ways on real numbers, so both spellings are accepted and the row says which one it read: `OR` and `OD` for Odisha, `UR` and `UT` for Uttarakhand, `TG` and `TS` for Telangana. Chhattisgarh is `CT` (`U49231CT2025PTC019145`), never `CG`. Ladakh is `LH` (`U40100LH2021PTC011284`). Typing `CG`, `UK`, `UA` or `LA` gets a sentence naming the code MCA prints, instead of a bare "not a state code".
+- **Registrar codes.** Some offices carry their own two letters instead of the state's. `PN` (ROC Pune) and `TZ` (ROC Coimbatore) have done so for years, and from 16 February 2026 new CINs also use `MR` (Mumbai II), `ME` (Nagpur), `UW` (Uttar Pradesh II), `DC` (Delhi II) and `WR` (Kolkata II). A published count of October 2026 incorporations put those seven codes on 26% of new CINs. Without them a quarter of new numbers from those states read as having no state at all, which is the kind of false "invalid" this project is meant to avoid.
+- **Company type codes.** Thirteen: the twelve above plus `PLN`, which every sample I found attaches to a Nidhi company.
+- **The `00` industry code.** Some older CINs carry `00` where no industry code was recorded (`U00389BR1981PTC002639`, 1981). It is accepted and described as "no industry code recorded" rather than rejected.
 - **NIC divisions.** NIC 2008 and NIC 2004 division titles, both from the MoSPI classification documents.
 
 ## Checked against real numbers
 
-These are the numbers the tests and the manual pass use, all issued by MCA, each chosen to exercise something:
+Beyond the fixtures below, the checker was run over **4,583 CINs MCA has actually issued**, collected from 27 registrar listings and fifteen incorporation dates between 1981 and December 2026. One came back invalid, and it should: `U99999MH9999PLC009974` carries the year 9999, so it is a bad record rather than a company. Everything else passed, including every code in the tables.
+
+The fixtures the tests use, each chosen to exercise something:
 
 | CIN | What it exercises |
 | --- | --- |
@@ -80,13 +84,18 @@ These are the numbers the tests and the manual pass use, all issued by MCA, each
 | `U62013OD2023PTC042858` | Odisha printed as `OD` |
 | `U74909UT2025PTC020164` | Uttarakhand printed as `UT` |
 | `U56102TS2026PTC209530` | Telangana printed as `TS` |
+| `U62099ME2026PTC474328` | Nagpur printed as `ME` |
+| `U85500UW2026PTC250914` | Uttar Pradesh II printed as `UW` |
+| `U27100WR2026PTC294389` | Kolkata II printed as `WR` |
+| `U65990MH2020PLN343638` | A Nidhi company, typed `PLN` |
+| `U00389BR1981PTC002639` | `00` where no industry code was recorded |
 | `AAA-1234` | An LLPIN, which carries no state or year |
 
 ## Run it
 
 ```bash
 npm start          # python3 -m http.server 8000, then open localhost:8000
-npm test           # 29 tests, node --test, no dependencies
+npm test           # 37 tests, node --test, no dependencies
 ```
 
 The page is an ES module, so it has to be served over http, not opened as a file. Any static server works. There is no build step because there is nothing to build.
@@ -108,6 +117,7 @@ docs/                 screenshots used above
 ## Limits, stated rather than hidden
 
 - Structure only. No MCA lookup, so existence, status, capital and directors are out of scope.
+- A CIN does not prove the company is still on the register, and a CIN that was correct when issued can be superseded after a change of class, state or listing status.
 - The industry code is described at division level. The full five-digit sub-class list is not embedded; a division that exists with an unusual sub-class is described only to division.
 - Codes are the ones in `validator.js`. If MCA adds a company type or changes a state code, that file is the one place to change.
 - A CIN changes when a company's listing status, state or class changes, so an old number on an old document can be genuine and out of date at the same time.
@@ -122,3 +132,5 @@ MCA has not published a formal public specification of the CIN, so the parts and
 - No published MCA specification, and the caveat that a CIN changes when listing status, state or class changes: https://ofinlegal.com/tools-calculators/cin-llpin-lookup/
 - LLPIN format and sequential letters: https://www.indiafilings.com/llp-registration/registration-number
 - NIC 2008 and NIC 2004 division structures, Ministry of Statistics and Programme Implementation: https://mospi.gov.in/
+- Registrar codes and the 16 February 2026 change, with the state-by-state table: https://www.falconebiz.com/blogs/cin-number-meaning-format-and-state-codes-explained.html
+- Share of new CINs carrying the newer codes, counted from October 2026 incorporations: https://dev.to/datadaemon/how-many-companies-were-registered-in-india-in-october-2026-17622-new-companies-by-state-type-2h9b
