@@ -216,11 +216,106 @@ test('a division that means two things says so', () => {
   // 45 is construction under NIC 2004 and motor-vehicle trade under NIC 2008.
   const row = cin('U45200MH1998PTC115123');
   assert.equal(row.valid, true, row.problems.join(' '));
-  assert.ok(row.notes.some((n) => /NIC 2004/.test(n) && /Construction/.test(n)));
+  const industry = row.fields.find((f) => f.key === 'industry');
+  assert.match(industry.note, /NIC 2004/);
+  assert.match(industry.note, /Construction/);
 });
 
 test('a division in neither classification is still rejected', () => {
   ['U04000MH2023PTC411571', 'U44000MH2023PTC411571', 'U89000MH2023PTC411571'].forEach((code) => {
     assert.equal(cin(code).valid, false, code);
   });
+});
+
+test('the newer registrar codes are read, not rejected', () => {
+  // From 16 February 2026 new CINs use MR, ME, UW, DC and WR; PN and TZ are older.
+  const cases = [
+    ['U62099ME2026PTC474328', 'Maharashtra', 'Nagpur'],
+    ['U85500UW2026PTC250914', 'Uttar Pradesh', 'Uttar Pradesh II'],
+    ['U01100PN2018PTC175063', 'Maharashtra', 'Pune'],
+    ['U62013TZ2026PTC000001', 'Tamil Nadu', 'Coimbatore'],
+    ['U27100WR2026PTC294389', 'West Bengal', 'Kolkata II'],
+    ['U32300DC2026PTC472530', 'Delhi', 'Delhi II'],
+  ];
+  cases.forEach(([code, state, roc]) => {
+    const row = cin(code);
+    assert.equal(row.valid, true, code + ': ' + row.problems.join(' '));
+    assert.equal(row.fields.find((f) => f.key === 'state').value, state, code);
+    assert.ok(row.notes.some((n) => n.includes('ROC ' + roc)), code + ': ' + row.notes.join(' / '));
+  });
+});
+
+test('00 in the industry field is the old "no code recorded" placeholder', () => {
+  const row = cin('U00389BR1981PTC002639');
+  assert.equal(row.valid, true, row.problems.join(' '));
+  assert.equal(row.fields.find((f) => f.key === 'industry').value, 'No industry code recorded');
+  assert.ok(row.notes.some((n) => /00 is not a NIC division/.test(n)));
+});
+
+test('a Nidhi company is typed as PLN', () => {
+  const row = cin('U65990MH2020PLN343638');
+  assert.equal(row.valid, true, row.problems.join(' '));
+  assert.equal(row.fields.find((f) => f.key === 'type').value, 'Nidhi company (public limited)');
+});
+
+test('a spreadsheet paste is cleaned up and says what it removed', () => {
+  const row = cin('  u62013mh2023ptc411571,');
+  assert.equal(row.valid, true, row.problems.join(' '));
+  assert.equal(row.normalized, 'U62013MH2023PTC411571');
+  assert.ok(row.notes.some((n) => /trailing comma/.test(n)));
+});
+
+test('invisible and full-width characters do not turn a good number bad', () => {
+  const zero = cin('U62013\u200BMH2023PTC411571');
+  assert.equal(zero.valid, true, zero.problems.join(' '));
+  assert.ok(zero.notes.some((n) => /Invisible/.test(n)));
+  const wide = cin('U62013ＭＨ2023PTC411571');
+  assert.equal(wide.valid, true, wide.problems.join(' '));
+  assert.ok(wide.notes.some((n) => /Full-width/.test(n)));
+});
+
+test('nothing in the parser throws on hostile input', () => {
+  const inputs = [
+    '',
+    '   ',
+    '\n\n\n',
+    ',',
+    ';;;;',
+    '\u0000\u0001',
+    'A'.repeat(5000),
+    '1'.repeat(21),
+    'AAA-1234-9999',
+    '😀😀😀',
+    'U62013MH2023PTC41157１',
+    'null',
+    'undefined',
+    'U62013MH2023PTC411571\r\nU40101UP1980SGC005065',
+  ];
+  inputs.forEach((input) => {
+    assert.doesNotThrow(() => checkLine(input), JSON.stringify(input).slice(0, 30));
+  });
+  assert.doesNotThrow(() => checkList(inputs.join('\n')));
+});
+
+test('a 10,000 line paste is capped, counted and does not hang', () => {
+  const many = Array.from({ length: 10000 }, (_, i) =>
+    'U62013MH2023PTC' + String(i).padStart(6, '0')
+  ).join('\r\n');
+  const started = Date.now();
+  const result = checkList(many);
+  assert.equal(result.total, 10000);
+  assert.equal(result.shown, 500);
+  assert.equal(result.truncated, true);
+  assert.ok(Date.now() - started < 2000, 'took too long');
+});
+
+test('a mixed column reports each line on its own', () => {
+  const result = checkList(
+    ['U62013MH2023PTC411571', '', 'not a number', 'AAA-1234', 'U40101UP1980SGC005065,'].join('\n')
+  );
+  assert.equal(result.total, 4);
+  assert.equal(result.rows[0].valid, true);
+  assert.equal(result.rows[1].valid, false);
+  assert.equal(result.rows[2].valid, true);
+  assert.equal(result.rows[3].valid, true);
 });
