@@ -95,7 +95,7 @@ The fixtures the tests use, each chosen to exercise something:
 
 ```bash
 npm start          # python3 -m http.server 8000, then open localhost:8000
-npm test           # 37 tests, node --test, no dependencies
+npm test           # 45 tests, node --test, no dependencies
 ```
 
 The page is an ES module, so it has to be served over http, not opened as a file. Any static server works. There is no build step because there is nothing to build.
@@ -106,13 +106,14 @@ The page is an ES module, so it has to be served over http, not opened as a file
 index.html            the page
 assets/styles.css     all styling
 assets/validator.js   the format rules and code tables, no DOM
-assets/app.js         rendering, CSV export, copy
-tests/                node --test suite for validator.js
+assets/csv.js         the downloadable spreadsheet, no DOM
+assets/app.js         rendering and copy
+tests/                node --test suites for validator.js and csv.js
 ai-chats/             exported AI chat logs, unedited
 docs/                 screenshots used above
 ```
 
-`validator.js` has no DOM dependency, which is why it can be tested directly under Node.
+`validator.js` and `csv.js` have no DOM dependency, which is why they can be tested directly under Node. `app.js` is the only file that touches the page.
 
 ## Limits, stated rather than hidden
 
