@@ -319,3 +319,22 @@ test('a mixed column reports each line on its own', () => {
   assert.equal(result.rows[2].valid, true);
   assert.equal(result.rows[3].valid, true);
 });
+
+test('the same number with and without the hyphen is one duplicate', () => {
+  const result = checkList('AAA-1234\nAAA1234');
+  assert.equal(result.total, 2);
+  assert.equal(result.rows[1].duplicateOf, 0);
+});
+
+test('a CIN typed with hyphens is still a duplicate of the same CIN', () => {
+  const result = checkList('U62013MH2023PTC411571\nU62013MH-2023-PTC-411571');
+  assert.equal(result.rows[0].valid, true);
+  assert.equal(result.rows[1].valid, true);
+  assert.equal(result.rows[1].duplicateOf, 0);
+});
+
+test('a paste that ends lines with a bare carriage return is split', () => {
+  const result = checkList('U62013MH2023PTC411571\rAAA-1234\r');
+  assert.equal(result.total, 2);
+  assert.equal(result.valid, 2);
+});
