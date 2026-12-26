@@ -6,6 +6,7 @@
  */
 
 import { checkList, MAX_ROWS } from './validator.js';
+import { toCsv } from './csv.js';
 
 const EXAMPLES = [
   'L17110MH1973PLC019786',
@@ -174,46 +175,6 @@ function asText() {
   return ['CIN Checker \u2014 format check only, not an MCA lookup', '', ...lines].join('\n');
 }
 
-function asCsv() {
-  const header = [
-    'Input',
-    'Result',
-    'Kind',
-    'Entity',
-    'Listing',
-    'State',
-    'Year of incorporation',
-    'Company type',
-    'Industry',
-    'Problems',
-  ];
-  const cell = (value) => '"' + String(value === undefined || value === null ? '' : value).replace(/"/g, '""') + '"';
-  const field = (row, key) => {
-    const found = row.fields.find((f) => f.key === key);
-    return found ? found.value : '';
-  };
-  const lines = [header.map(cell).join(',')];
-  (latest ? latest.rows : []).forEach((row) => {
-    lines.push(
-      [
-        row.normalized || row.input.trim(),
-        row.valid ? 'Valid' : 'Invalid',
-        row.kind,
-        field(row, 'entity'),
-        field(row, 'listing'),
-        field(row, 'state'),
-        field(row, 'year'),
-        field(row, 'type'),
-        field(row, 'industry'),
-        row.problems.join(' '),
-      ]
-        .map(cell)
-        .join(',')
-    );
-  });
-  return lines.join('\r\n');
-}
-
 function saveFile(name, text, type) {
   const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
@@ -268,7 +229,7 @@ els.clear.addEventListener('click', () => {
 });
 
 els.download.addEventListener('click', () => {
-  saveFile('cin-check.csv', asCsv(), 'text/csv;charset=utf-8');
+  saveFile('cin-check.csv', toCsv(latest ? latest.rows : []), 'text/csv;charset=utf-8');
 });
 
 els.copy.addEventListener('click', () => {
