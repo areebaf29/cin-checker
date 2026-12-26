@@ -352,6 +352,9 @@ function emptyRow(input) {
   return {
     input,
     normalized: '',
+    // What duplicate detection compares: the same LLPIN or CIN written with
+    // and without hyphens is one number, not two.
+    key: '',
     kind: 'unknown',
     valid: false,
     headline: '',
@@ -378,6 +381,7 @@ export function checkLine(rawInput) {
   const withoutInvisibles = wide.replace(/[\u200B-\u200D\uFEFF]/g, '');
   const tight = withoutInvisibles.replace(/\s+/g, '').replace(/[,;]+$/, '');
   row.normalized = tight;
+  row.key = tight.replace(/-/g, '');
 
   if (upper !== trimmed) row.notes.push('Lower-case letters were read as capitals.');
   if (wide !== upper) {
@@ -660,7 +664,8 @@ function checkCin(row, code) {
  * silently dropped: a duplicate in a list is usually a mistake worth seeing.
  */
 export function checkList(text, limit = MAX_ROWS) {
-  const lines = String(text ?? '').split(/\r?\n/);
+  // Old spreadsheets and some terminals end lines with a bare CR.
+  const lines = String(text ?? '').split(/\r\n|\r|\n/);
   const entries = [];
   lines.forEach((line) => {
     if (line.trim() !== '') entries.push(line);
@@ -671,12 +676,12 @@ export function checkList(text, limit = MAX_ROWS) {
 
   const seen = new Map();
   rows.forEach((row, index) => {
-    if (!row.normalized) return;
-    if (seen.has(row.normalized)) {
-      row.duplicateOf = seen.get(row.normalized);
+    if (!row.key) return;
+    if (seen.has(row.key)) {
+      row.duplicateOf = seen.get(row.key);
       row.notes.push(`Same number as #${row.duplicateOf + 1}.`);
     } else {
-      seen.set(row.normalized, index);
+      seen.set(row.key, index);
     }
   });
 
